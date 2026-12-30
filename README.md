@@ -10,6 +10,10 @@ A minimal, zero-overhead **Zsh plugin** to jump into your development directorie
 
 [Why `dev`?](#-why-zsh-dev-navigator) · [Quick Start](#-quick-start) · [Use Cases & Examples](#-real-world-use-cases--examples) · [Installation](#-installation) · [Configuration](#%EF%B8%8F-configuration) · [Usage](#%EF%B8%8F-usage) · [Testing](#-testing)
 
+<p align="center">
+  <img src="assets/demo.gif" alt="zsh-dev-navigator demo" width="820" />
+</p>
+
 ---
 
 ## 💡 Why zsh-dev-navigator?
