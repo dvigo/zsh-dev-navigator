@@ -8,6 +8,8 @@
 
 A minimal, zero-overhead **Zsh plugin** to jump into your development directories, open projects in your editor, scaffold new projects with Git or templates, and safely run scripts — all with **recursive autocompletion** and **fzf live previews**.
 
+[Why `dev`?](#-why-zsh-dev-navigator) · [Quick Start](#-quick-start) · [Use Cases & Examples](#-real-world-use-cases--examples) · [Installation](#-installation) · [Configuration](#%EF%B8%8F-configuration) · [Usage](#%EF%B8%8F-usage) · [Testing](#-testing)
+
 ---
 
 ## 💡 Why zsh-dev-navigator?
@@ -63,6 +65,154 @@ List projects and aliases, open configuration, or view help:
 dev -l          # List projects/files and configured aliases
 dev --config    # Open ~/.config/zsh-dev-navigator/config in your editor
 dev --help      # Show full usage information
+```
+
+---
+
+## 🚀 Real-World Use Cases & Examples
+
+### 1. Managing Multiple Workspaces (Personal + Work + Dotfiles)
+
+Keep personal repos in `~/dev`, company repos in `~/work`, and dotfiles in `~/.dotfiles` — all reachable from one command:
+
+```ini
+# ~/.config/zsh-dev-navigator/config
+dev_directory = ~/dev:~/work
+editor = cursor
+alias.api = backend/payments-api
+alias.web = frontend/dashboard
+alias.dots = ~/.dotfiles
+```
+
+```bash
+# Jump across workspaces without remembering which root folder a repo lives in
+dev company-billing          # → cd ~/work/company-billing
+dev side-project             # → cd ~/dev/side-project
+
+# Jump directly to deep folders or dotfiles using aliases
+dev api                      # → cd ~/dev/backend/payments-api
+dev api/src/routes           # → cd ~/dev/backend/payments-api/src/routes
+dev -o dots                  # → Opens ~/.dotfiles in Cursor & cd ~/.dotfiles
+
+# See everything available at a glance
+dev -l
+# company-billing
+# side-project
+# ...
+# Aliases:
+#   api -> backend/payments-api
+#   dots -> ~/.dotfiles
+#   web -> frontend/dashboard
+```
+
+---
+
+### 2. Spinning Up a New Project in 1 Second (Templates + Git + Editor)
+
+Save starter boilerplate once in `~/.config/zsh-dev-navigator/templates/`:
+
+```text
+~/.config/zsh-dev-navigator/templates/
+├── node/
+│   ├── .gitignore
+│   ├── package.json
+│   └── src/index.ts
+└── python/
+    ├── .gitignore
+    └── pyproject.toml
+```
+
+Then scaffold, initialize Git, open in your editor, and `cd` into the new repo in one command:
+
+```bash
+dev -t node -go billing-worker
+# Creating new project directory: ~/dev/billing-worker
+# Applied template 'node' to ~/dev/billing-worker
+# Initializing git repository...
+# Initialized empty Git repository in ~/dev/billing-worker/.git/
+# Opened in cursor: ~/dev/billing-worker
+# → pwd is now ~/dev/billing-worker
+```
+
+---
+
+### 3. Visual Project Exploration with `fzf` Live Preview
+
+Run `dev` with no arguments to browse your workspace interactively with live Git branch info, folder contents, or file previews (`bat` / `head`):
+
+```text
+╭──────────────────────────────────────────┬──────────────────────────────────────────╮
+│ Select project: api                      │ git: feat/oauth-refresh                  │
+│ Enter: select | ESC: root | Ctrl-C: quit │ ---                                      │
+│ > api-server                             │ drwxr-xr-x  src/                         │
+│   api-gateway                            │ drwxr-xr-x  tests/                       │
+│   api-docs                               │ -rw-r--r--  package.json                 │
+│                                          │ -rw-r--r--  README.md                    │
+╰──────────────────────────────────────────┴──────────────────────────────────────────╯
+```
+
+- Press **Enter** to jump into `api-server` (or pair with `dev -o` to pick a project with `fzf` and open it directly in your editor!).
+- Press **ESC** to jump straight to your root `~/dev` folder.
+- Press **Ctrl-C** to abort and stay in your current directory.
+
+---
+
+### 4. Running Automation & Deployment Scripts Safely from Anywhere
+
+Keep frequently used helper scripts in `~/dev` (or `~/dev/scripts/`) and execute them from anywhere with confirmation and safe argument forwarding:
+
+```bash
+# Pass flags directly to your script (even -c or -o after the filename)
+dev scripts/deploy.sh -c staging --dry-run
+# Target is a file: ~/dev/scripts/deploy.sh
+# With arguments: -c staging --dry-run
+# Do you want to execute this file? [y/N]: y
+# → Runs ~/dev/scripts/deploy.sh -c staging --dry-run
+
+# Or enter quoted arguments interactively (safely tokenized without eval)
+dev scripts/release.sh
+# Target is a file: ~/dev/scripts/release.sh
+# Do you want to execute this file? [y/N]: y
+# Enter arguments (or press Enter for none): --tag v2.1.0 -m "Fix login bug"
+# Executing with arguments: --tag v2.1.0 -m Fix login bug
+
+# Forgot chmod +x on a new script? dev detects it and offers to fix it:
+dev scripts/migrate.sh
+# Target is a file: ~/dev/scripts/migrate.sh
+# Do you want to execute this file? [y/N]: y
+# Error: File is not executable: ~/dev/scripts/migrate.sh
+# Do you want to make it executable (chmod +x) and run it? [y/N]: y
+```
+
+---
+
+### 5. Instant File & Note Creation Without Manual `mkdir`
+
+Need to jot down a scratch config, script, or note inside a nested path that doesn't exist yet?
+
+```bash
+dev -o scratch/docker/compose.yaml
+# File does not exist: ~/dev/scratch/docker/compose.yaml
+# Do you want to create this file? [y/N]: y
+# Created and opened file in cursor: ~/dev/scratch/docker/compose.yaml
+# → Automatically created ~/dev/scratch/docker/, touched compose.yaml, opened it, and cd'd there
+```
+
+---
+
+### 6. One-Off Editor or Workspace Overrides
+
+Temporarily switch editors or browse another folder without touching your config file:
+
+```bash
+# Open a quick config in Neovim instead of your default GUI editor
+ZSH_DEV_NAV_EDITOR="nvim" dev -o api-server/config.yaml
+
+# Open VS Code in a brand new window for a specific session
+ZSH_DEV_NAV_EDITOR="code --new-window" dev -o frontend-app
+
+# Browse open-source checkouts in ~/oss using the fzf picker
+ZSH_DEV_NAV_DIR=~/oss dev
 ```
 
 ---
