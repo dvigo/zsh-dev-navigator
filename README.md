@@ -1,6 +1,26 @@
 # zsh-dev-navigator
 
-A minimal, fast **Zsh plugin** that lets you quickly jump into your development directories, open projects in your editor, scaffold new projects with Git or templates, and safely run scripts — all with **recursive autocompletion** and **fzf preview** integration.
+[![Tests](https://github.com/dvigo/zsh-dev-navigator/actions/workflows/test.yml/badge.svg)](https://github.com/dvigo/zsh-dev-navigator/actions/workflows/test.yml)
+[![Release](https://img.shields.io/github/v/release/dvigo/zsh-dev-navigator?sort=semver)](https://github.com/dvigo/zsh-dev-navigator/releases)
+[![License: GPL v3](https://img.shields.io/github/license/dvigo/zsh-dev-navigator)](LICENSE)
+[![Zsh](https://img.shields.io/badge/shell-zsh-89e051)](https://www.zsh.org/)
+[![GitHub stars](https://img.shields.io/github/stars/dvigo/zsh-dev-navigator?style=social)](https://github.com/dvigo/zsh-dev-navigator/stargazers)
+
+A minimal, zero-overhead **Zsh plugin** to jump into your development directories, open projects in your editor, scaffold new projects with Git or templates, and safely run scripts — all with **recursive autocompletion** and **fzf live previews**.
+
+---
+
+## 💡 Why zsh-dev-navigator?
+
+Instead of chaining `cd ~/dev/...`, `mkdir -p`, `git init`, and `code .` dozens of times a day, `dev` turns your entire workspace into one fast, autocompleted command:
+
+| Workflow | Without `zsh-dev-navigator` | With `zsh-dev-navigator` |
+| --- | --- | --- |
+| Jump to a project | `cd ~/dev/backend/api-server` | `dev api` (or `dev backend/api<TAB>`) |
+| Open project in editor & cd | `code ~/dev/app && cd ~/dev/app` | `dev -o app` |
+| Scaffold + Git + editor | `mkdir -p ~/dev/app && cd ... && git init && code .` | `dev -cgo app` |
+| Scaffold from a template | `cp -R ~/templates/node ~/dev/app && cd ...` | `dev -t node app` |
+| Browse projects with preview | `ls ~/dev` + `cd ...` | `dev` (fuzzy search + Git/file preview) |
 
 ---
 
@@ -105,6 +125,23 @@ Add to your `~/.zshrc`:
 
 ```zsh
 zplug "dvigo/zsh-dev-navigator"
+```
+
+### Sheldon
+
+Add to your `~/.config/sheldon/plugins.toml`:
+
+```toml
+[plugins.zsh-dev-navigator]
+github = "dvigo/zsh-dev-navigator"
+```
+
+### Zap
+
+Add to your `~/.zshrc`:
+
+```zsh
+plug "dvigo/zsh-dev-navigator"
 ```
 
 ### Manual
@@ -303,6 +340,13 @@ See [TESTING.md](TESTING.md) for details.
 - [x] Add project templates for new directory creation.
 - [x] Add support for multiple base directories.
 - [x] Add CI workflow with GitHub Actions.
+
+---
+
+## 🤝 Contributing & Changelog
+
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on submitting issues and pull requests.
+- See [CHANGELOG.md](CHANGELOG.md) for release history.
 
 ---
 

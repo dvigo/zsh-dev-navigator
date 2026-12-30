@@ -1,0 +1,36 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in zsh-dev-navigator
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the bug
+      description: A clear and concise description of what happened.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Exact `dev` commands and configuration used.
+      placeholder: |
+        1. Run `dev ...`
+        2. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What you expected to happen instead.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Zsh version (`zsh --version`), plugin manager, and whether `fzf` is installed.
+      placeholder: "macOS 15 / zsh 5.9 / Oh My Zsh / fzf 0.55"
+    validations:
+      required: true
