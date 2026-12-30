@@ -1,7 +1,6 @@
 # zsh-dev-navigator
 
-A minimal **Zsh plugin** that lets you quickly jump into your development directories with a single command.  
-`dev` acts as a smart replacement for `cd`, allowing you to navigate into project folders instantly with **recursive autocompletion** — and even open them directly in **VS Code**.
+A minimal, fast **Zsh plugin** that lets you quickly jump into your development directories, open projects in your editor, scaffold new projects with Git or templates, and safely run scripts — all with **recursive autocompletion** and **fzf preview** integration.
 
 ---
 
@@ -12,403 +11,298 @@ dev api-server
 # → cd ~/dev/api-server
 ```
 
-Or open the project in your configured editor:
+Open a project or file in your configured editor:
 
 ```bash
 dev -o api-server
-# → Opens ~/dev/api-server in your configured editor (default: VS Code)
+# → Opens ~/dev/api-server in your configured editor (default: $EDITOR or code)
 ```
 
-Create a new project directory:
+Create a new project directory (with optional Git init, editor launch, or template):
 
 ```bash
-dev -c new-project
-# → Creates ~/dev/new-project and navigates to it
+dev -c new-project          # Create ~/dev/new-project and cd into it
+dev -cg new-project         # Create, initialize git, and cd into it
+dev -co new-project         # Combined flags: create and open in editor
+dev -t node new-project     # Create from ~/.config/zsh-dev-navigator/templates/node
 ```
 
-Create a new project with git repository:
+Execute a file (with confirmation and safe argument forwarding):
 
 ```bash
-dev -cg new-project
-# → Creates ~/dev/new-project, initializes git, and navigates to it
-```
+dev deploy.sh -c prod --verbose
+# → Flags after the filename are passed directly to deploy.sh
 
-Execute a file (with confirmation):
-
-```bash
-dev script.sh
-# → Asks for confirmation, then executes ~/dev/script.sh
-```
-
-Execute a file with arguments:
-
-```bash
-dev test.sh -ac --verbose
-# → Target is a file: ~/dev/test.sh
-# → With arguments: -ac --verbose
-# → Do you want to execute this file? [y/N]: y
-# → Executes: ~/dev/test.sh -ac --verbose
-
-# Or interactively:
 dev test.sh
-# → Do you want to execute this file? [y/N]: y
-# → Enter arguments (or press Enter for none): -ac --verbose
-# → Executing with arguments: -ac --verbose
+# → Prompts for confirmation, then optionally asks for arguments interactively
 ```
 
-Open a file in editor:
+List projects and aliases, open configuration, or view help:
 
 ```bash
-dev -o config.json
-# → Opens ~/dev/config.json in your configured editor
+dev -l          # List projects/files and configured aliases
+dev --config    # Open ~/.config/zsh-dev-navigator/config in your editor
+dev --help      # Show full usage information
 ```
 
 ---
 
 ## ✨ Features
 
-- ⚡ Quickly `cd` into any development project with a simple command.  
-- 📁 Smart **recursive autocompletion** for subfolders.  
-- 🧭 Defaults to your base development folder when no argument is provided.  
-- 🪄 Optional **flags** to extend functionality — e.g., open projects directly in your **preferred editor**.  
-- 🆕 **Create new project directories** on-the-fly with the `-c` flag.
-- 🔧 **Initialize git repositories** automatically with the `-cg` flag.  
-- ⚙️ **Configurable** base directory and default editor via configuration file.  
-- 🤖 **Auto git init** option to initialize git repositories with `-c` flag automatically.
-- 📄 **File execution support** with confirmation prompts for executable files.
-- 📝 **File editing** with `-o` flag to open files directly in your configured editor.
-- 🧠 **Intelligent file/directory detection** based on file extensions.
-- 🆕 **File creation** with automatic parent directory creation.
-- 🔄 **Fallback mode** for users without fzf installed.  
-- 🔍 **Fuzzy finder integration** (fzf) for interactive project selection when no argument is provided.  
-- 🎯 Support for **multiple editors**: VS Code, Cursor, Windsurf, Sublime Text, Vim, and more.  
+- ⚡ **Fast pure-Zsh startup** — zero subprocesses during plugin initialization and clean private variable namespacing.
+- 📁 **True recursive autocompletion** for subfolders, aliases, and templates via Zsh `_files`.
+- 🔍 **Enhanced `fzf` integration** with live directory/file previews (including Git branch) and distinct `ESC` (root folder) vs `Ctrl-C` (cancel) handling, plus a fallback mode without `fzf`.
+- 🧭 **Multiple base directories** — search across colon-separated folders (e.g., `~/dev:~/work`).
+- 🔖 **Project aliases** — define shortcuts like `alias.api = backend/api-server` or `alias.dots = ~/.dotfiles`.
+- 🧩 **Project templates** — scaffold new directories from reusable templates with `-t <name>`.
+- 🆕 **Directory & Git creation** — create folders with `-c`, initialize Git with `-g`/`-cg` (or `auto_git_init = true`), and combine short flags (`-co`, `-cgo`).
+- 📄 **Safe file handling** — confirmation prompts, executable (`+x`) check, safe argument parsing without `eval`, and automatic parent directory creation.
+- ⚙️ **XDG configuration & env overrides** — keeps user settings in `~/.config/zsh-dev-navigator/config` so plugin updates never cause Git conflicts.
 
 ---
 
 ## 📦 Installation
 
-### **Oh My Zsh**
+### Oh My Zsh
 
-1. Clone the plugin into your Oh My Zsh custom plugins folder:
+1. Clone into your Oh My Zsh custom plugins folder:
 
    ```bash
-   git clone https://github.com/dvigo/zsh-dev-navigator.git ~/.oh-my-zsh/custom/plugins/zsh-dev-navigator
+   git clone https://github.com/dvigo/zsh-dev-navigator.git ${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins/zsh-dev-navigator
    ```
 
-2. Enable it in your `~/.zshrc`:
+2. Add `zsh-dev-navigator` to `plugins` in `~/.zshrc`:
 
-   ```bash
+   ```zsh
    plugins=(... zsh-dev-navigator)
    ```
 
 3. Reload Zsh:
 
-   ```bash
+   ```zsh
    source ~/.zshrc
    ```
 
----
+### Antidote
 
-## 🎥 Demo
+Add to your `~/.zsh_plugins.txt`:
 
-**Basic usage:**  
-```bash
-dev api-server
+```text
+dvigo/zsh-dev-navigator
 ```
 
-**Result:**  
-```
-📂 Moved to: ~/dev/api-server
+### Zinit
+
+Add to your `~/.zshrc`:
+
+```zsh
+zinit light dvigo/zsh-dev-navigator
 ```
 
-**Autocompletion:**  
-Start typing and press `<TAB>` to explore all projects and subfolders:
+### Zplug
 
-```
-dev fr<TAB>
-# frontend-app
-# frontend-utils
-# frontend-tests
+Add to your `~/.zshrc`:
+
+```zsh
+zplug "dvigo/zsh-dev-navigator"
 ```
 
-**Open in your preferred editor:**  
-```bash
-dev -o frontend-app
-# → Opens ~/dev/frontend-app in your configured editor (e.g., Cursor, VS Code, etc.)
-```
+### Manual
 
-**Interactive project selection with fuzzy finder:**  
-```bash
-dev
-# → Opens fzf interface to select from available projects
-# → Press ESC to navigate to the root dev folder
-```
+Clone anywhere and source the plugin in `~/.zshrc`:
 
-**Create new project:**  
-```bash
-dev -c new-project
-# → Creates ~/dev/new-project and navigates to it
-```
-
-**Create new project with git:**  
-```bash
-dev -cg new-project
-# → Creates ~/dev/new-project, initializes git, and navigates to it
+```zsh
+git clone https://github.com/dvigo/zsh-dev-navigator.git ~/.zsh/zsh-dev-navigator
+source ~/.zsh/zsh-dev-navigator/zsh-dev-navigator.plugin.zsh
 ```
 
 ---
 
 ## ⚙️ Configuration
 
-The plugin uses a configuration file located in the plugin directory. You can customize the following settings:
-
-### Configuration File
-
-The plugin includes a `config` file with the following options:
+Run `dev --config` to automatically create and open `~/.config/zsh-dev-navigator/config` from [config.example](config.example), or copy it manually:
 
 ```bash
-# Development directory - where your projects are located
-# This can be an absolute path or use ~ for home directory
-dev_directory = ~/dev
-
-# Default editor to use with the -o flag
-# Supported editors: code, cursor, windsurf, subl, vim, nvim, emacs, atom, webstorm, idea, pycharm
-editor = code
-
-# Automatically initialize git repository when creating new directories with -c flag
-# Set to true to enable automatic git init, false to disable
-auto_git_init = false
+mkdir -p ~/.config/zsh-dev-navigator
+cp /path/to/zsh-dev-navigator/config.example ~/.config/zsh-dev-navigator/config
 ```
 
-### Customizing Settings
+Changes to the config file take effect immediately on the next `dev` invocation — no shell reload needed.
 
-1. **Development Directory**: Change the `dev_directory` setting to point to your projects folder:
-   ```bash
-   dev_directory = ~/Development
-   dev_directory = /path/to/your/projects
-   ```
+### Configuration Resolution Order
 
-2. **Default Editor**: Set your preferred editor for the `-o` flag:
-   ```bash
-   editor = cursor        # Cursor editor
-   editor = windsurf      # Windsurf editor  
-   editor = code          # VS Code
-   editor = subl          # Sublime Text
-   editor = vim           # Vim
-   editor = nvim          # Neovim
-   ```
+1. `ZSH_DEV_NAV_CONFIG` environment variable (if set)
+2. `${XDG_CONFIG_HOME:-$HOME/.config}/zsh-dev-navigator/config`
+3. Legacy `$PLUGIN_DIR/config` (kept for backward compatibility)
+4. Built-in defaults (`~/dev`, `${EDITOR:-code}`, `auto_git_init = false`)
 
-3. **Custom Editor Path**: You can also specify a full path to a custom editor:
-   ```bash
-   editor = /usr/local/bin/my-custom-editor
-   ```
+### Example Configuration
 
-4. **Automatic Git Initialization**: Enable automatic `git init` when creating directories with `-c`:
-   ```bash
-   auto_git_init = true   # Always initialize git with -c flag
-   auto_git_init = false  # Only initialize git with -cg flag (default)
-   ```
+```ini
+# Single directory or colon-separated list of directories
+# First directory is the primary folder used for creation and root navigation
+dev_directory = ~/dev:~/work
+
+# Default editor (supports arguments and full paths)
+editor = code --new-window
+
+# Automatically run `git init` when creating directories with -c
+auto_git_init = false
+
+# Directory containing reusable templates for -t / --template
+templates_dir = ~/.config/zsh-dev-navigator/templates
+
+# Project aliases (relative to dev_directory, or absolute / ~ paths)
+alias.api = backend/api-server
+alias.dots = ~/.dotfiles
+```
+
+### Environment Variable Overrides
+
+You can override any setting per command or in `~/.zshrc`:
+
+| Variable | Description |
+| --- | --- |
+| `ZSH_DEV_NAV_CONFIG` | Path to a custom config file |
+| `ZSH_DEV_NAV_DIR` | Override `dev_directory` (colon-separated) |
+| `ZSH_DEV_NAV_EDITOR` | Override `editor` |
+| `ZSH_DEV_NAV_AUTO_GIT_INIT` | Override `auto_git_init` (`true` / `false`) |
+| `ZSH_DEV_NAV_TEMPLATES_DIR` | Override `templates_dir` |
 
 ---
 
 ## 🖊️ Usage
 
-Basic syntax:
+```text
+Usage: dev [options] [project|file|alias] [file-args...]
 
-```bash
-dev <project-name>
+Options:
+  -o, --open               Open project or file in the configured editor
+  -c, --create             Create directory if it does not exist
+  -g, --git, -cg,          Create directory and initialize a git repository
+      --create-git
+  -t, --template <name>    Copy template from templates_dir into new directory
+  -l, --list               List available projects, files, and aliases
+      --config             Open user configuration file in the configured editor
+  -h, --help               Show this help message
+  --                       End of options (pass remaining args as target/args)
 ```
 
-Examples:
+### Navigation & Aliases
 
 ```bash
-dev dashboard-ui
-# → cd ~/dev/dashboard-ui
-
-dev api-server/routes
-# → cd ~/dev/api-server/routes
-
-dev
-# → cd ~/dev
+dev dashboard-ui          # cd ~/dev/dashboard-ui
+dev api-server/routes     # cd ~/dev/api-server/routes
+dev api                   # Jump to configured alias (e.g. backend/api-server)
+dev api/src               # Jump to a subfolder inside an alias
+dev                       # Interactive selector (fzf or fallback)
 ```
 
-Open a project in your configured editor:
+### Creating Projects & Templates
 
 ```bash
-dev -o api-server
-# → Opens the project in your configured editor (Cursor, VS Code, etc.)
+dev -c new-project                # Create directory and cd into it
+dev -cg new-git-project           # Create directory, run git init, and cd
+dev -co new-app                   # Create directory and open in editor
+dev -cgo new-git-app              # Create, git init, and open in editor
+dev -t node my-service            # Copy templates_dir/node into ~/dev/my-service
+dev -t node -go my-service        # Template + git init + open in editor
 ```
 
-Create a new project directory:
+To create a template, place any starter files (including dotfiles like `.gitignore`) inside a subfolder of `~/.config/zsh-dev-navigator/templates/`, e.g.:
 
-```bash
-dev -c new-project
-# → Creates ~/dev/new-project and navigates to it
-```
-
-Create a new project with git repository:
-
-```bash
-dev -cg new-project
-# → Creates ~/dev/new-project, initializes git, and navigates to it
-```
-
-**Note**: If you have `auto_git_init = true` in your config, then `dev -c new-project` will also initialize git automatically.
-
-Combine flags:
-
-```bash
-dev -c -o new-app
-# → Creates ~/dev/new-app and opens it in your configured editor
-
-dev -cg -o new-git-project
-# → Creates ~/dev/new-git-project, initializes git, and opens it in your editor
+```text
+~/.config/zsh-dev-navigator/templates/
+├── node/
+│   ├── .gitignore
+│   └── package.json
+└── python/
+    └── pyproject.toml
 ```
 
 ---
 
 ## 📄 File Handling
 
-The plugin now supports working with files in addition to directories:
+### Executing Files
 
-### File Execution
-When targeting a file, the plugin will ask for confirmation before execution:
+When targeting an existing file without `-o`, `dev` asks for confirmation before running it:
 
 ```bash
-dev script.sh
-# → Target is a file: ~/dev/script.sh
-# → Do you want to execute this file? [y/N]: y
-# → Executes the file and navigates to its directory
-```
-
-**With arguments:**
-```bash
-dev deploy.sh --env production --force
+dev deploy.sh --env production -c fast
 # → Target is a file: ~/dev/deploy.sh
-# → With arguments: --env production --force
+# → With arguments: --env production -c fast
 # → Do you want to execute this file? [y/N]: y
-# → Executes: ./deploy.sh --env production --force
 ```
 
-**Interactive argument input:**
-```bash
-dev script.sh
-# → Target is a file: ~/dev/script.sh
-# → Do you want to execute this file? [y/N]: y
-# → Enter arguments (or press Enter for none): -v --debug
-# → Executing with arguments: -v --debug
-# → Executes: ./script.sh -v --debug
-```
+- All flags appearing **after** the filename are forwarded directly to the script (even `-c` or `-o`).
+- If no arguments are given on the command line, `dev` prompts for them interactively and tokenizes quoted arguments safely using Zsh native splitting (no `eval`).
+- If the file lacks execute permissions (`+x`), `dev` warns you and offers to run `chmod +x` before executing.
 
-**Use cases:**
-- Run scripts with flags: `dev test.sh -v`
-- Pass configuration: `dev build.sh --config prod`
-- Multiple arguments: `dev script.sh arg1 arg2 arg3`
-- Interactive mode: `dev script.sh` → then enter arguments when prompted
-
-### File Editing
-Use the `-o` flag to open files directly in your configured editor:
+### Opening & Creating Files
 
 ```bash
-dev -o config.json
-# → Opens ~/dev/config.json in your editor
-# → Navigates terminal to ~/dev/ directory
+dev -o config.json                  # Open existing file in editor and cd to its folder
+dev -o src/components/Header.jsx    # Offer to create missing parent dirs + file and open
+dev new-script.sh                   # Detected as file by extension; offers to create and open
 ```
-
-### Creating New Files
-The plugin intelligently detects when you're trying to work with files and offers to create them:
-
-**With `-o` flag (create and edit):**
-```bash
-dev -o new-config.json
-# → File does not exist: ~/dev/new-config.json
-# → Do you want to create this file? [y/N]: y
-# → Created and opened file in your editor
-```
-
-**Without flags (create and optionally execute):**
-```bash
-dev new-script.sh
-# → File does not exist: ~/dev/new-script.sh
-# → Do you want to create this file? [y/N]: y
-# → File created: ~/dev/new-script.sh
-# → Do you want to execute this file? [y/N]: n
-```
-
-### Files in Subdirectories
-The plugin automatically creates parent directories when needed:
-
-```bash
-dev -o src/components/Header.jsx
-# → Creates src/components/ directory if it doesn't exist
-# → Creates and opens Header.jsx in your editor
-```
-
-### Intelligent Detection
-The plugin automatically detects whether you're working with files or directories:
-
-**Files (with extensions):**
-- `script.sh`, `config.json`, `README.md` → Treated as files
-- Offers creation, execution, or editing options
-
-**Directories (without extensions):**
-- `my-project`, `frontend-app`, `api-server` → Treated as directories  
-- Suggests using `-c` flag for creation
 
 ### Restrictions
-- **Creation flags (`-c`, `-cg`) cannot be used with files**
-- **fzf selection with `-c`/`-cg` shows only directories**
-- **Autocompletion with `-c`/`-cg` shows only directories**
+
+- Creation flags (`-c`, `-g`, `-cg`, `-t`) cannot be used on existing files.
+- `fzf` and autocompletion automatically show only directories when creation flags are active.
 
 ---
 
 ## 📌 Autocompletion
 
-The `dev` command includes powerful autocompletion for all subdirectories inside your base development folder.  
-
-Just type part of a project name and press `<TAB>` to complete it.
-
-## 🔍 Fuzzy Finder Integration
-
-When you run `dev` without any arguments, the plugin provides different interfaces based on availability:
-
-### With fzf (Enhanced Experience)
-If **fzf** is installed, you get an interactive selection interface:
-
-- Browse through all your projects with fuzzy search
-- Use arrow keys or type to filter projects
-- Press **Enter** to navigate to the selected project
-- Press **ESC** to navigate to the root development folder instead
-
-### Without fzf (Fallback Mode)
-If **fzf** is not available, the plugin shows a list and prompts for input:
+Press `<TAB>` after `dev` to recursively complete subdirectories, files, aliases, and templates:
 
 ```bash
-dev
-# → Available projects in ~/dev:
-# → api-server
-# → config.json
-# → frontend-app
-# → script.sh
-# → Enter project/file name (or press Enter for root directory): new-file.txt
+dev fr<TAB>          # Projects and aliases
+dev api/<TAB>        # Recursive subfolders inside ~/dev/api/
+dev -c <TAB>         # Directories only
+dev -t <TAB>         # Available templates
+dev script.sh <TAB>  # Standard argument/file completion
 ```
 
-### Smart Filtering
-The interface adapts based on the flags used:
-- **Regular navigation**: Shows both files and directories
-- **With `-c` or `-cg`**: Shows only directories (prevents file creation conflicts)
+---
+
+## 🔍 Fuzzy Finder Integration (`fzf`)
+
+When running `dev` with no arguments:
+
+- **With `fzf`**: Opens an interactive fuzzy picker with a live preview pane (shows Git branch + `ls -la` for folders, or `bat`/`head` for files).
+  - **Enter**: Navigate to the selected item.
+  - **ESC**: Navigate to your primary dev root directory.
+  - **Ctrl-C**: Cancel without changing directory.
+- **Without `fzf`**: Lists available items and prompts for a name (or Enter for the root dev directory).
+
+---
+
+## 🧪 Testing
+
+Run the isolated test suite (does not modify repo files or launch real editors):
+
+```bash
+./quick_test.sh
+```
+
+See [TESTING.md](TESTING.md) for details.
 
 ---
 
 ## 🔧 Roadmap
 
-- [x] Add flag to create new project directories.  
-- [x] Add flag to open projects directly in editors.  
-- [x] Add support for multiple editors (VS Code, Cursor, Windsurf, Sublime, Vim, etc.).  
-- [x] Add fuzzy search for project names with fzf integration.  
-- [x] Add configuration file system for customizable settings.  
-- [ ] Add aliases or shortcuts per project.  
-- [ ] Add project templates for new directory creation.  
+- [x] Add flag to create new project directories.
+- [x] Add flag to open projects directly in editors.
+- [x] Add support for multiple editors (including custom commands with flags).
+- [x] Add fuzzy search with `fzf` integration and live previews.
+- [x] Add XDG configuration file system and environment variable overrides.
+- [x] Add aliases / shortcuts per project.
+- [x] Add project templates for new directory creation.
+- [x] Add support for multiple base directories.
+- [x] Add CI workflow with GitHub Actions.
 
 ---
 

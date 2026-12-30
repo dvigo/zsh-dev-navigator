@@ -1,202 +1,71 @@
 # Testing Guide for zsh-dev-navigator
 
-## 🧪 Enhanced Quick Tests
+## 🧪 Automated Test Suite
 
-The `quick_test.sh` script provides comprehensive testing for all plugin functionalities. It creates a controlled test environment and validates every feature with detailed reporting.
+The [quick_test.sh](quick_test.sh) script runs an isolated, self-cleaning test suite covering all plugin features. It:
+
+- Uses a temporary workspace (`mktemp -d`) cleaned up automatically via `trap ... EXIT INT TERM`.
+- Points `ZSH_DEV_NAV_CONFIG` to a temporary config file so repository and user config files are never touched.
+- Mocks the configured editor (`mock-editor`) and `fzf` so tests never launch real GUI editors and work identically in CI (macOS and Linux).
 
 ## 🚀 Quick Start
 
 ```bash
-# Run all tests (no installation required)
+# Syntax check
+zsh -n zsh-dev-navigator.plugin.zsh
+
+# Run full test suite
 ./quick_test.sh
 ```
 
 ## 📋 Test Categories
 
-### 1. **Basic Navigation Tests**
-- ✅ Navigate to existing directories
-- ✅ Navigate to nested directories  
-- ✅ Navigate to root dev directory
-- ✅ Handle directory paths correctly
+### 1. Syntax, Loading & Namespace Hygiene
+- `zsh -n` syntax validation
+- Clean loading when `compdef` is not defined
+- No generic global variables (`PLUGIN_DIR`, `DEV_BASE_DIR`, `EDITOR_CMD`, `AUTO_GIT_INIT`) leaked into the shell
 
-### 2. **File Handling Tests**
-- ✅ File execution with confirmation prompt
-- ✅ File execution cancellation
-- ✅ File opening in editor with `-o` flag
-- ✅ New file creation with `-o` flag
-- ✅ File execution with arguments (flags and parameters)
-- ✅ Interactive argument input (prompts for arguments if not provided)
+### 2. Basic Navigation & Aliases
+- Navigate to existing directories and nested subdirectories
+- Navigate to directories with spaces in their names
+- Navigate via relative and absolute project aliases (`alias.<name>`)
+- Lookup across multiple colon-separated base directories (`ZSH_DEV_NAV_DIR`)
 
-### 3. **Directory Creation Tests**
-- ✅ Create directories with `-c` flag
-- ✅ Create directories with git init using `-cg` flag
-- ✅ Prevent `-c` flag usage with files
-- ✅ Prevent `-cg` flag usage with files
+### 3. Interactive Selection (Fallback & Mock `fzf`)
+- Fallback mode without `fzf` navigates to root directory on empty input
+- `fzf` Enter selects and navigates to the chosen project
+- `fzf` `ESC` navigates to the primary root dev directory
+- `fzf` `Ctrl-C` cancels cleanly without changing directory
 
-### 4. **Intelligent Detection Tests**
-- ✅ File detection by extension
-- ✅ Directory suggestion for names without extension
-- ✅ Smart behavior based on file type
+### 4. File Handling & Security
+- File execution with confirmation (`y`) and cancellation (`n`)
+- Flags (`-c`, `-o`, `--verbose`) after the filename are passed to the script, not consumed by `dev`
+- Interactive argument input with quoted spaces
+- Command injection prevention (verifies `$(...)` is passed literally, never `eval`'d)
+- Non-executable file detection (`chmod +x` decline and approve flows)
+- Opening existing files in editor (`-o`)
+- Creating new files (including missing parent directories) with and without `-o`
 
-### 5. **Editor Integration Tests**
-- ✅ Open directories in editor with `-o` flag
-- ✅ Combined directory creation and editor opening (`-c -o`)
-- ✅ File vs directory handling in editor
+### 5. Directory Creation, Git Init & Templates
+- Directory creation with `-c`, Git init with `-cg`, and combined flags (`-co`)
+- Automatic Git init via `ZSH_DEV_NAV_AUTO_GIT_INIT=true`
+- Project template copying (`-t node`), including dotfiles (`.gitignore`)
+- Missing template rejected without creating an empty directory
+- Preventing `-c` and `-cg` from operating on existing files
 
-## 🏗️ Test Environment
+### 6. CLI Flags, Detection & Editor Options
+- `-h` / `--help` usage output
+- `-l` / `--list` listing projects and aliases
+- Unknown flags rejected with non-zero exit code
+- Editor commands with flags (e.g., `mock-editor --new-window`)
+- Smart file vs. directory detection by extension
 
-The test suite creates a temporary environment:
+## 🤖 Continuous Integration
 
-```
-~/dev-navigator-test/
-├── existing-project/           # Test directory
-├── nested-project/
-│   └── subdir/                # Nested directory test
-├── git-project/               # Pre-existing git repo
-│   └── .git/
-├── test-script.sh             # Executable shell script
-├── test-python.py             # Executable Python script
-├── config.json                # JSON configuration file
-└── README.md                  # Markdown documentation
-```
-
-## 🔧 Manual Testing
-
-For manual testing, you can use these commands:
-
-### Basic Navigation
-```bash
-dev existing-project           # Navigate to directory
-dev nested-project/subdir      # Navigate to nested directory
-dev                           # Navigate to root (or use fzf)
-```
-
-### File Operations
-```bash
-dev test-script.sh            # Execute file (with confirmation)
-dev -o config.json            # Open file in editor
-dev -o README.md              # Open markdown in editor
-```
-
-### Directory Creation
-```bash
-dev -c new-project            # Create new directory
-dev -cg new-git-project       # Create directory with git init
-dev -c -o new-editor-project  # Create and open in editor
-```
-
-### Error Cases
-```bash
-dev -c test-script.sh         # Should fail (can't create over file)
-dev -cg config.json           # Should fail (can't create over file)
-dev non-existent              # Should fail (doesn't exist, no -c flag)
-```
-
-## 🎯 Expected Behaviors
-
-### File Execution Flow
-1. **Detection**: Plugin detects target is a file
-2. **Confirmation**: Prompts "Do you want to execute this file? [y/N]:"
-3. **Execution**: If yes, executes file and navigates to its directory
-4. **Cancellation**: If no, shows "File execution cancelled"
-
-### File Editor Flow  
-1. **Detection**: Plugin detects target is a file with `-o` flag
-2. **Editor**: Opens file in configured editor
-3. **Navigation**: Navigates terminal to file's directory
-4. **No Execution**: File is NOT executed
-
-### Directory Creation Flow
-1. **Validation**: Ensures target doesn't exist or `-c` flag is used
-2. **Creation**: Creates directory structure
-3. **Git Init**: If `-cg` flag or `auto_git_init = true`, initializes git
-4. **Navigation**: Navigates to created directory
-
-## 🐛 Troubleshooting
-
-### Common Issues
-
-**Test fails with "dev command not found":**
-- Ensure plugin is installed in Oh My Zsh
-- Check that plugin is enabled in `~/.zshrc`
-- Reload zsh: `source ~/.zshrc`
-
-**Config tests fail:**
-- Verify config file exists and is readable
-- Check file permissions on plugin directory
-- Ensure no syntax errors in config file
-
-**File execution tests fail:**
-- Verify test files have execute permissions
-- Check that shell can execute the test scripts
-- Ensure proper shebang lines in test files
-
-**fzf tests fail:**
-- Install fzf if not present: `brew install fzf`
-- Ensure fzf is in PATH
-- Test fzf manually: `ls | fzf`
-
-### Debug Mode
-
-For detailed debugging, modify the test script:
-
-```bash
-# Add debug output
-set -x
-
-# Or run specific test functions
-test_basic_navigation
-test_file_handling
-```
-
-## 📊 Test Results
-
-The test suite provides colored output:
-- 🟢 **Green**: Passed tests
-- 🔴 **Red**: Failed tests  
-- 🟡 **Yellow**: Test descriptions
-- 🔵 **Blue**: Section headers and info
-
-Example output:
-```
-=== Test Results Summary ===
-Total Tests: 15
-Passed: 15
-Failed: 0
-
-🎉 All tests passed! The plugin is working correctly.
-```
-
-## 🔄 Continuous Testing
-
-For development, you can run tests automatically:
-
-```bash
-# Watch for changes and re-run tests
-while inotifywait -e modify zsh-dev-navigator.plugin.zsh; do
-    ./test_suite.sh
-done
-```
+GitHub Actions runs syntax validation and `./quick_test.sh` automatically on both `ubuntu-latest` and `macos-latest` for every push and pull request via [.github/workflows/test.yml](.github/workflows/test.yml).
 
 ## 📝 Adding New Tests
 
-To add new test cases:
-
-1. **Create test function** following the naming pattern `test_*`
-2. **Use helper functions** for consistent output
-3. **Clean up** any created resources
-4. **Add to main runner** in `run_all_tests()`
-
-Example test function:
-```bash
-test_new_feature() {
-    print_header "Testing New Feature"
-    
-    print_test "Description of what we're testing"
-    if dev new-command 2>/dev/null; then
-        print_success "New feature works"
-    else
-        print_failure "New feature failed"
-    fi
-}
-```
+1. Add a test case inside the relevant `test_*` function in [quick_test.sh](quick_test.sh) (or create a new `test_*` function and invoke it at the bottom).
+2. Use `print_test`, `print_success`, and `print_failure` for consistent reporting.
+3. Keep all test fixtures inside `$TEST_ROOT` so cleanup remains automatic.

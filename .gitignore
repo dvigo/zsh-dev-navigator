@@ -1,0 +1,9 @@
+# Local user configuration (use ~/.config/zsh-dev-navigator/config instead)
+config
+config.backup
+config.tmp
+
+# OS / Editor artifacts
+.DS_Store
+*.swp
+*~

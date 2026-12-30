@@ -1,0 +1,27 @@
+# ZSH Dev Navigator Configuration Example
+# Copy this file to ~/.config/zsh-dev-navigator/config (or run `dev --config`)
+# and customize it to your needs.
+
+# Development directory (or colon-separated list of directories)
+# Supports ~ for home directory and absolute paths.
+# The first directory is used as the primary directory for creation and root navigation.
+dev_directory = ~/dev
+# dev_directory = ~/dev:~/work
+
+# Default editor to use with the -o / --open flag (supports arguments)
+# Examples: code, "code --new-window", cursor, windsurf, subl, vim, nvim, zed
+editor = code
+
+# Automatically initialize a git repository when creating new directories with -c
+# Set to true to enable automatic git init, false to disable (default: false)
+auto_git_init = false
+
+# Directory containing project templates for the -t / --template flag
+# Each subdirectory inside templates_dir is a reusable template (e.g., templates/node)
+# templates_dir = ~/.config/zsh-dev-navigator/templates
+
+# Project aliases (optional)
+# Use `alias.<shortcut> = <relative-path-in-dev-dir | absolute-or-~-path>`
+# Example:
+# alias.api = backend/api-server
+# alias.dots = ~/.dotfiles
